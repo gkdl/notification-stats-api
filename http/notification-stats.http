@@ -1,0 +1,27 @@
+### 앱을 먼저 실행한다 (bootRun 또는 NotificationStatsApplication 실행). 줄 왼쪽 ▶ 로 요청을 보낸다.
+
+### 결과 저장 - 성공
+POST http://localhost:8080/api/v1/delivery-results
+Content-Type: application/json
+
+{
+  "notificationId": "n-5",
+  "channel": "TEAMS",
+  "status": "SUCCESS",
+  "completedAt": "2026-11-07T15:00:00.001Z"
+}
+
+### 결과 저장 - 실패
+POST http://localhost:8080/api/v1/delivery-results
+Content-Type: application/json
+
+{
+  "notificationId": "n-2",
+  "channel": "EMAIL",
+  "status": "FAILED",
+  "failureReason": "RATE_LIMITED",
+  "completedAt": "2026-11-07T06:00:00Z"
+}
+
+### 날짜별 건수 조회
+GET http://localhost:8080/api/v1/notification-stats/daily?from=2026-11-07&to=2026-11-08
