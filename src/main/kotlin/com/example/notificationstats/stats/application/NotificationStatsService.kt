@@ -7,15 +7,23 @@ import com.example.notificationstats.stats.api.DeliveryResultRequest
 import com.example.notificationstats.stats.domain.NotificationDeliveryResult
 import com.example.notificationstats.stats.domain.NotificationDeliveryResultRepository
 import org.hibernate.exception.ConstraintViolationException
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 @Service
 class NotificationStatsService(
     private val notificationDeliveryResultRepository: NotificationDeliveryResultRepository,
+    private val clock: Clock,
+    /** 날짜 D의 건수를 확정으로 보기까지 기다리는 날 수. 2면 한국 날짜 D+2 00:00부터 확정. */
+    @Value("\${notification-stats.finalize-after-days}")
+    private val finalizeAfterDays: Long,
 ) {
     // 완료,
     @Transactional
@@ -59,15 +67,24 @@ class NotificationStatsService(
         if (ChronoUnit.DAYS.between(from, to) + 1 > 92)
             throw ApiException(ErrorCode.PERIOD_TOO_LONG)
 
-        val counts = notificationDeliveryResultRepository.countDaily(from, to, channel).associateBy { LocalDate.parse(it.day) }
+        val now: Instant = Instant.now(clock)
+        val today: LocalDate = LocalDate.ofInstant(now, KST)
 
+        if(to.isAfter(today)){
+            throw ApiException(ErrorCode.PERIOD_FUTURE)
+        }
+
+        val counts = notificationDeliveryResultRepository.countDaily(from, to, channel).associateBy { LocalDate.parse(it.day) }
+        
         return from.datesUntil(to.plusDays(1)).map { date ->
-            counts[date]?.let { DailyStatResponse(date, it.total, it.success, it.failed) }
-                ?: DailyStatResponse(date, 0, 0, 0)
+            counts[date]?.let { DailyStatResponse(date, it.total, it.success, it.failed, !today.isBefore(date.plusDays(finalizeAfterDays))) }
+                ?: DailyStatResponse(date, 0, 0, 0, !today.isBefore(date.plusDays(finalizeAfterDays)))
         }.toList()
     }
 
     companion object {
+        private val KST: ZoneId = ZoneId.of("Asia/Seoul")
+
         /** V1 마이그레이션의 UNIQUE KEY 이름 */
         private const val NOTIFICATION_ID_UNIQUE = "uk_notification_id"
     }

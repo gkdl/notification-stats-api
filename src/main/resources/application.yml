@@ -28,3 +28,7 @@ spring:
 
 server:
   port: 8080
+
+notification-stats:
+  # 날짜 D의 건수를 확정으로 보기까지 기다리는 날 수 (한국 날짜 D+2 00:00부터 확정)
+  finalize-after-days: 2

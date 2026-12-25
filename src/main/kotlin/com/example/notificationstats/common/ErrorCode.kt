@@ -16,4 +16,5 @@ enum class ErrorCode(
     DUPLICATE_ENTRY(HttpStatus.CONFLICT, "이미 저장된 Notification ID입니다."),
 
     PERIOD_TOO_LONG(HttpStatus.BAD_REQUEST, "조회 기간이 너무 깁니다."),
+    PERIOD_FUTURE(HttpStatus.BAD_REQUEST, "조회 기간에 오늘(한국 날짜) 이후 날짜가 들어 있습니다.")
 }

@@ -7,4 +7,5 @@ data class DailyStatResponse(
     val total: Long,
     val success: Long,
     val failed: Long,
+    val final: Boolean,
 )
