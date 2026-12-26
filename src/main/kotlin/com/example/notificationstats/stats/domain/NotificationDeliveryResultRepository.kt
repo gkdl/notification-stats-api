@@ -56,8 +56,9 @@ interface NotificationDeliveryResultRepository : JpaRepository<NotificationDeliv
                    CAST(SUM(status = 'SUCCESS') AS SIGNED)          AS success,
                    CAST(SUM(status = 'FAILED') AS SIGNED)           AS failed
             FROM notification_delivery_result
-            WHERE DATE(completed_at + INTERVAL 9 HOUR) BETWEEN :from AND :to
-            AND (:channel IS NULL OR channel = :channel)
+            WHERE completed_at >= TIMESTAMP(:from) - INTERVAL 9 HOUR
+              AND completed_at <  TIMESTAMP(:to) + INTERVAL 1 DAY - INTERVAL 9 HOUR
+              AND (:channel IS NULL OR channel = :channel)
             GROUP BY DATE_FORMAT(DATE(completed_at + INTERVAL 9 HOUR), '%Y-%m-%d')
             ORDER BY day
         """,
